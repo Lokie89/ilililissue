@@ -1,0 +1,22 @@
+# API 서버(Spring Boot). 환경변수는 /srv/ilililissue/.env(JAVA_OPTS 포함).
+# 뉴스 초안의 Codex CLI도 이 사용자로 실행되어 ~/.codex(= /srv/ilililissue/.codex)의 ChatGPT 로그인을 쓴다.
+[Unit]
+Description=ilililissue API (Spring Boot)
+Wants=network-online.target
+After=network-online.target mysql.service
+Requires=mysql.service
+
+[Service]
+User=ilililissue
+Group=ilililissue
+WorkingDirectory=/srv/ilililissue
+EnvironmentFile=/srv/ilililissue/.env
+ExecStart=/usr/bin/java $JAVA_OPTS -jar /srv/ilililissue/current/app.jar
+# SIGTERM으로 정상 종료하면 143으로 끝난다.
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=5
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

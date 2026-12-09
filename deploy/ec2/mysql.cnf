@@ -1,0 +1,17 @@
+# 메모리 2GB 서버 한 대에 API·웹과 같이 두기 위한 MySQL 설정.
+# setup.sh가 /etc/mysql/mysql.conf.d/zz-ilililissue.cnf로 설치한다. 시간대는 서버 시간대(Asia/Seoul)를 따른다.
+[mysqld]
+bind-address = 127.0.0.1
+mysqlx = OFF
+skip-name-resolve
+performance_schema = OFF
+innodb_buffer_pool_size = 128M
+innodb_log_buffer_size = 8M
+max_connections = 40
+table_open_cache = 400
+table_definition_cache = 400
+tmp_table_size = 16M
+max_heap_table_size = 16M
+key_buffer_size = 8M
+character-set-server = utf8mb4
+collation-server = utf8mb4_0900_ai_ci

@@ -1,0 +1,13 @@
+# setup.sh가 도메인 자리를 실제 도메인으로 바꿔 /etc/caddy/Caddyfile로 설치한다.
+# Caddy가 HTTPS 인증서를 자동으로 발급·갱신한다. /api/* 는 API로, 나머지는 웹으로 보낸다.
+__DOMAIN__ {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:3000
+	}
+}

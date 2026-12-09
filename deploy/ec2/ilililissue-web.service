@@ -1,0 +1,18 @@
+# 웹(Next.js standalone). 서버 렌더링 때 API를 127.0.0.1:8080으로 직접 호출한다.
+[Unit]
+Description=ilililissue web (Next.js)
+Wants=network-online.target
+After=network-online.target ilililissue-api.service
+
+[Service]
+User=ilililissue
+Group=ilililissue
+WorkingDirectory=/srv/ilililissue/current/web
+Environment=NODE_ENV=production PORT=3000 HOSTNAME=127.0.0.1 BACKEND_URL=http://127.0.0.1:8080 NEXT_TELEMETRY_DISABLED=1 NODE_OPTIONS=--max-old-space-size=192
+ExecStart=/usr/local/bin/node server.js
+Restart=on-failure
+RestartSec=5
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

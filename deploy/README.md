@@ -1,6 +1,9 @@
-# 배포 (단일 서버)
+# 배포 (단일 서버, Docker Compose)
 
-작게 시작하기 위해 클라우드 VM 한 대에서 모든 구성 요소를 Docker Compose로 띄웁니다.
+> 운영 기본 배포는 Docker 없이 EC2 한 대에 직접 설치하는 방식입니다: [ec2/README.md](ec2/README.md).
+> 이 문서의 Docker Compose 구성은 다른 환경이나 로컬에서 운영 구성을 시험할 때 씁니다.
+
+클라우드 VM 한 대에서 모든 구성 요소를 Docker Compose로 띄웁니다.
 
 ```
 인터넷 ─▶ Caddy (80/443, HTTPS 자동 발급)
