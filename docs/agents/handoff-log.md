@@ -18,6 +18,17 @@
 
 ## 현재 기록
 
+### 2026-12-09 — EC2 단일 서버 배포(Docker 없이), 운영 뉴스 초안을 Codex CLI로
+
+- 목표: "매일 이슈를 AI가 올려주나?" 확인 → "codex로, 서버에서도 내 계정으로" → "도커 말고 EC2 한 대로, 리소스 최대한 줄여서", "같은 EC2에 DB, 배포 스크립트까지"
+- 변경:
+  - `deploy/ec2/`: `deploy.sh`(로컬: `setup <ssh> <도메인>` / `<ssh>` 빌드·배포 / `rollback <ssh>`), `setup.sh`(Ubuntu 24.04: Java 17, MySQL 8, Node 22, Caddy, Codex CLI 0.174.0, 스왑 2GB, 서비스 사용자 `ilililissue`, `/srv/ilililissue/.env` 자동 생성, DB·계정, 백업 cron), `activate.sh`(백업 → `releases/<시각>` + `current` 교체 → 상태 확인 → 실패 시 자동 되돌림, 3개 보관), `backup.sh`, systemd 유닛 2개, `Caddyfile`, `mysql.cnf`(저메모리), `README.md`
+  - `deploy/README.md`(Docker Compose는 대안으로 표시), `architecture.md`(배포 결정, 운영 Codex 결정), Codex 관련 코드 주석 3곳("로컬 테스트용" 표현 정리)
+  - 처음엔 Dockerfile에 codex를 넣다가 사용자가 Docker를 쓰지 않기로 해서 되돌렸다
+- 검증: 스크립트 `bash -n` 통과. 로컬에서 배포 묶음 빌드(`bootJar`, 웹 `npm run build` 성공 — 이전 남은 작업 `npm run build` 확인 완료), 맥에서 만든 웹 standalone이 Linux Node 22에서 200. Ubuntu 24.04 systemd 컨테이너(x86_64, 도메인 localhost)로 setup → 첫 배포 → 두 번째 배포 → rollback 모두 통과, Caddy 경유 `/`·`/api/categories` 200, 상시 메모리 MySQL 157·API 371·웹 96·Caddy 36MB. `ilililissue` 사용자로 `codex sandbox` 읽기 전용 동작 확인. 백엔드 테스트(`./gradlew test`)는 주석만 바꿔 이번엔 돌리지 않았다
+- 남은 작업: 실제 EC2 생성·도메인 연결 후 setup, Codex 로그인(`codex login --device-auth`)과 `codex exec` 확인, 첫 배포 뒤 07:00 자동 초안 동작 확인, 백업의 서버 밖 복사(S3), 이전 남은 작업(검수 낮음 항목, 기능 제안, OpenAI API 방식 이미지)
+- 주의 사항: 시험은 privileged 컨테이너라 실제 EC2(AppArmor의 비특권 user namespace 제한)에서 Codex 샌드박스가 다르게 동작할 수 있다. 실패하면 API 로그의 Codex 출력부터 본다. ARM(t4g)은 시험하지 않았다(스크립트는 aarch64 분기 있음)
+
 ### 2026-10-29 (12) — 디자이너 에이전트 UI/UX 검수와 반영
 
 - 목표: "디자이너 에이전트한테 UI UX 검수" → 결과 중 높음 5·중간 6 반영("응 그렇게 수정해줘")
@@ -67,15 +78,3 @@
 - 검증: `./gradlew test` 96개 통과(분야별 상한 1개 추가). Codex CLI로 기사 378건 → 43초, 5건 생성 후 검수·게시: #1 정치 전작권 전환 시기, #2 경제 퇴직급여 사외적립 의무화, #3 사회 수능 AI 안경 응시 제한 3년, #4 생활 경기 그린벨트 해제 주택 공급, #5 국제 이스라엘 진영 넘는 연정. 분야별 공개 이슈 각 1건, 웹 홈·분야 탭·상세 200
 - 남은 작업: #4 수치(6곳, 약 7만6700가구) 원문 대조, #5는 국내 독자 관련성이 약함(필요하면 교체), `npm run build` 확인, 운영용 OpenAI API 키, 언론사 RSS 이용 조건
 - 주의 사항: 관리자 액세스 토큰은 30분이라 긴 스크립트에서는 재로그인하고, 상태 폴링은 401을 실패로 처리한다(이번에 10분 낭비)
-
-### 2026-10-29 (8) — 분야별 이슈 목록, 이슈 화면 오류(웹 서버 워커 손상) 복구
-
-- 목표: "분야별로 보고 들어갈수있게", "내 입장 고르기 누르면 pending만 반복"
-- 변경:
-  - `GET /api/issues?categoryId=`(공개 이슈 분야 필터, `IssuePort.findByStatusInAndCategory`)
-  - 웹 홈: 분야 탭(전체·정치·경제·사회·생활·국제, `/?category=<id>`), 분야별 강조 카드·지난 이슈, 빈 분야 안내. 이슈 상세의 분야 칩을 그 분야 목록 링크로
-- 검증: `./gradlew test` 95개 통과(분야 필터 API 1개 추가), 웹 lint·tsc 통과, Chrome 1280px·390px로 분야 탭 이동·빈 분야 안내 확인(가로 스크롤 0, 오류 0). **`npm run build`는 여유 메모리 0.9GB라 dev 서버가 다시 죽을 수 있어 미실행**
-- 남은 작업: 메모리 여유가 있을 때 `cd web && npm run build` 확인, 이전 남은 작업
-- 주의 사항:
-  - 메모리 부족으로 Claude Code가 백그라운드 셸을 정리할 때 `next dev`의 렌더링 워커가 함께 죽어 이슈 상세가 500(`Jest worker encountered 2 child process exceptions`)이 났다. 홈은 200이라 정상으로 오판했다. 서버 상태는 홈 하나가 아니라 상세 페이지까지 확인하고, 이 오류면 `next dev`를 다시 띄운다
-

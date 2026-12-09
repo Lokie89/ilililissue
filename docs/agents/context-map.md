@@ -16,6 +16,7 @@
   - 공통 예외 처리: `common/adapter/in/web/GlobalExceptionHandler.java`, `common/DomainException.java`
 - 테스트: `src/test/java/com/ilililissue/**` (API 통합 테스트 공통: `support/ApiTestSupport.java`)
 - 설정 파일: `build.gradle`, `src/main/resources/application.yml`, `src/test/resources/application.yml`, `docker-compose.yml`
+- 운영 배포(EC2, Docker 없이): `deploy/ec2/README.md`, `deploy/ec2/deploy.sh`
 - 환경변수 예시: `.env.example`
 
 ## 웹 클라이언트

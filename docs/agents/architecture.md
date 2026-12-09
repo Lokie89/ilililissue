@@ -11,9 +11,10 @@
 ## 실행 환경
 
 - 로컬 개발 환경: Windows, JDK 17 (`~/.jdks/corretto-17.0.13`), Docker Compose로 MySQL 8
-- 서버 OS 또는 런타임 환경: 미정 (D-Note 가안: AWS EC2 + RDS + Route53)
-- Docker 또는 컨테이너 사용 여부: 로컬 DB는 Docker. 서버 배포는 미정
-- 예상 PC 또는 서버 스펙: 미정 (검증 단계 소규모)
+- 서버 OS 또는 런타임 환경(2026-12-09 결정): AWS EC2 한 대(Ubuntu 24.04)에 MySQL 8·API·웹(Next.js standalone)·Caddy를 Docker 없이 직접 설치하고 systemd로 실행한다. DB도 같은 EC2에 둔다(RDS 안 씀). 절차와 스크립트는 `deploy/ec2/`
+- Docker 또는 컨테이너 사용 여부: 로컬 DB는 Docker. 운영은 리소스를 줄이려고 Docker를 쓰지 않는다(사용자 결정). `docker-compose.prod.yml`은 대안·시험용으로 남긴다
+- 예상 PC 또는 서버 스펙: t4g.small(2GB) + 스왑 2GB. 상시 메모리 약 660MB(MySQL 157, API 371, 웹 96, Caddy 36MB, systemd 컨테이너 시험 기준). JVM `-Xmx384m`, Node `--max-old-space-size=192`, MySQL 버퍼 풀 128MB·performance_schema 끔
+- 빌드: 서버에서 빌드하지 않는다. `deploy/ec2/deploy.sh`가 로컬에서 jar와 웹 standalone을 묶어 올리고, 서버는 `/srv/ilililissue/releases/<시각>` + `current` 링크로 교체한다(최근 3개 보관, 상태 확인 실패 시 자동 되돌림)
 
 ## 기술 스택
 
@@ -63,8 +64,9 @@
 - 신뢰 경계: AI 응답의 출처 URL은 수집한 기사 URL과 일치할 때만 쓰고, 언론사·발행일은 피드 값을 쓴다. 카테고리 id가 없거나 이슈 검증(제목 100자 등)에 실패한 초안은 건너뛴다. 기사 텍스트는 프롬프트에서 데이터로만 취급하도록 지시한다.
 - 비용: 기사 최대 200건(약 수만 토큰) 입력, 하루 1회 기준.
 - 이슈 대표 이미지(2026-10-29): Codex CLI 방식에서만 만든다(`CodexCliIssueImageGenerator`, `codex exec --sandbox workspace-write -C <빈 임시 폴더> -`, 프롬프트에서 `issue-image.png`로 저장하게 하고 없으면 폴더의 PNG). 한 장에 약 1분, 가로 1200px JPEG(품질 0.85, 60~220KB)로 줄여 `FileIssueImageStore`(`issue.image-dir`, 기본 `data/issue-images`, 운영 Docker 볼륨 `issue-images`)에 `<32자 hex 키>.jpg`로 저장하고 `issue.image_key`(Flyway V5)에 키만 둔다. 초안 등록 뒤 이슈마다 순서대로 만들고, 실패해도 초안은 남긴다. OpenAI API 방식(`NoIssueImageGenerator`)은 아직 이미지를 만들지 않는다
-- 로컬 테스트용 Codex CLI(`news-draft.writer=codex-cli`, `CodexCliIssueDraftWriter`): `codex exec --skip-git-repo-check --ephemeral --sandbox read-only -C <빈 임시 폴더> --output-schema <스키마> -o <결과 파일> -`(프롬프트는 표준 입력 UTF-8, Windows는 `cmd.exe /c`). ChatGPT 로그인을 쓰므로 키가 없고 요금제 한도를 쓴다. 타임아웃 10분, 실행 후 임시 폴더 삭제. 운영 자동 실행에는 쓰지 않는다
-- 초안 작성 모델 변경(2026-10-29): 처음엔 Claude(Anthropic Java SDK)였으나 사용자 요청으로 OpenAI API 키 방식으로 바꿨다. Codex CLI(ChatGPT 로그인)를 서버에서 호출하는 방식은 운영 서버 자동 실행에 맞지 않아 쓰지 않는다.
+- Codex CLI(`news-draft.writer=codex-cli`, `CodexCliIssueDraftWriter`): `codex exec --skip-git-repo-check --ephemeral --sandbox read-only -C <빈 임시 폴더> --output-schema <스키마> -o <결과 파일> -`(프롬프트는 표준 입력 UTF-8, Windows는 `cmd.exe /c`). ChatGPT 로그인을 쓰므로 키가 없고 요금제 한도를 쓴다. 타임아웃 10분, 실행 후 임시 폴더 삭제
+- 초안 작성 모델 변경(2026-10-29): 처음엔 Claude(Anthropic Java SDK)였으나 사용자 요청으로 OpenAI API 키 방식으로 바꿨다.
+- 운영도 Codex CLI(2026-12-09, 사용자 결정): 운영 EC2에서도 사용자 본인 ChatGPT 계정으로 로그인한 Codex CLI로 초안·이미지를 만든다(API 키 불필요, 사용 한도는 사용자가 감수). API 서비스 사용자 `ilililissue`의 `~/.codex`(`/srv/ilililissue/.codex`)에 `codex login --device-auth`로 로그인한다. 로그인이 풀리면 07:00 실행이 실패하고 로그만 남는다. OpenAI API 키 방식은 대안으로 유지한다. Ubuntu 24.04 systemd 컨테이너 시험에서 Codex 리눅스 샌드박스(읽기 전용)가 동작했지만, 실제 EC2에서 로그인 후 `codex exec`는 아직 확인하지 않았다
 - 수집원 변경(2026-10-29): 처음엔 네이버 검색 API(뉴스)를 썼으나, 2026-07-30부터 개발자센터 신규 신청이 막히고(NAVER API HUB로 이관) 2026-09-07 시행 약관이 검색 결과를 AI에 입력하는 것을 금지해 언론사 RSS로 바꿨다.
 - 법적 확인 필요: 신문사들이 공동으로 게시한 「디지털 뉴스콘텐츠 이용규칙」은 RSS를 개인 열람용으로 보고, 무단 재배포·봇 대량 수집·영리 목적 링크 모음을 문제 삼는다. 이 서비스는 기사 본문을 저장·게시하지 않고 자체 작성 설명과 원문 링크만 쓰지만, 운영 전에 언론사별 조건을 확인하거나 이용 허락을 받는다.
 
@@ -95,7 +97,9 @@
 ## 운영 요구
 
 - 로깅: 참여 이벤트 로그(지표 측정)와 애플리케이션 로그 분리
-- 모니터링, 백업, 장애 대응, 배포와 롤백: 미정
+- 배포와 롤백: `deploy/ec2/deploy.sh`(배포·`rollback`). 롤백은 코드만 되돌리고 DB 마이그레이션은 되돌리지 않는다
+- 백업: 매일 04:00과 배포 직전 `mysqldump` gzip(`/srv/ilililissue/backups`, 14일 보관). 서버 밖 복사는 미정
+- 모니터링, 장애 대응: 미정
 - 마이그레이션: 미정 (Flyway 도입 권장)
 
 ## 비밀값 이름
@@ -111,4 +115,4 @@
 
 ## 결정되지 않은 질문
 
-- 배포 인프라와 도메인
+- 도메인(배포 인프라는 2026-12-09 EC2 단일 서버로 결정)

@@ -23,9 +23,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 /**
- * <h2>로컬 테스트용: Codex CLI로 이슈 초안 쓰기</h2>
+ * <h2>Codex CLI로 이슈 초안 쓰기</h2>
  * {@code news-draft.writer=codex-cli}일 때 쓴다. 서버가 도는 PC에 설치·로그인된 {@code codex}(ChatGPT 계정)를 실행하므로
- * API 키가 필요 없고 ChatGPT 요금제 사용 한도를 쓴다. 운영 서버 자동 실행에는 OpenAI API 키 방식(기본)을 쓴다.
+ * API 키가 필요 없고 ChatGPT 요금제 사용 한도를 쓴다. 운영 EC2에서도 서비스 사용자로 로그인해 쓴다(deploy/ec2/README.md).
  * <ul>
  * <li>인터페이스: {@code codex exec --skip-git-repo-check --ephemeral --sandbox read-only -C <빈 임시 폴더>
  * --output-schema <스키마 파일> -o <결과 파일> -}, 프롬프트는 표준 입력(UTF-8).</li>

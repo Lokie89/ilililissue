@@ -14,7 +14,7 @@ import java.util.List;
  * @param draftsPerCategory 분야(카테고리)마다 만들 이슈 초안 수 상한. 쟁점이 없는 분야는 건너뛴다
  * @param openaiApiKey    {@code writer=openai-api}일 때 필요한 OpenAI API 키
  * @param model           OpenAI API 모델 ID
- * @param writer          초안 작성 방식. {@code openai-api}(기본, 운영) 또는 {@code codex-cli}(로컬 테스트, ChatGPT 로그인)
+ * @param writer          초안 작성 방식. {@code openai-api}(기본값, API 키) 또는 {@code codex-cli}(ChatGPT 로그인, 운영 EC2 기본)
  * @param codexCommand    {@code codex-cli}일 때 실행할 명령
  * @param codexModel      {@code codex-cli}일 때 모델. 비우면 Codex 설정(~/.codex/config.toml)의 기본 모델
  */

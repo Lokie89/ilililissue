@@ -68,7 +68,7 @@ news-draft:
   max-articles: 400
   # 분야(카테고리)마다 만들 초안 수
   drafts-per-category: 1
-  # 초안 작성 방식: openai-api(기본, OPENAI_API_KEY 필요) 또는 codex-cli(로컬 테스트, 이 PC의 codex ChatGPT 로그인 사용)
+  # 초안 작성 방식: openai-api(기본, OPENAI_API_KEY 필요) 또는 codex-cli(서버를 실행하는 사용자의 codex ChatGPT 로그인 사용, 운영 EC2는 deploy/ec2/setup.sh가 이 값으로 설정)
   writer: ${NEWS_DRAFT_WRITER:openai-api}
   codex-command: ${NEWS_DRAFT_CODEX_COMMAND:codex}
   codex-model: ${NEWS_DRAFT_CODEX_MODEL:}
